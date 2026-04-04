@@ -1,6 +1,6 @@
 'use client';
 import { motion } from 'framer-motion';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search, SlidersHorizontal, Download } from 'lucide-react';
 import useStore from '../../store/useStore';
 import { CATEGORIES } from '../../data/mockData';
 
@@ -20,7 +20,41 @@ export default function TransactionFilters() {
     filterType, setFilterType,
     sortBy, setSortBy,
     darkMode,
+    getFilteredTransactions,
   } = useStore();
+
+  const handleDownloadCSV = () => {
+    const transactions = getFilteredTransactions();
+    if (transactions.length === 0) return;
+
+    // CSV headers
+    const headers = ['Date', 'Description', 'Category', 'Type', 'Amount'];
+
+    // Map transactions to CSV rows
+    const rows = transactions.map(t => [
+      t.date,
+      t.description,
+      t.category,
+      t.type,
+      t.amount
+    ]);
+
+    // Combine headers and rows
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(r => r.join(','))
+    ].join('\n');
+
+    // Create a blob and trigger download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `transactions_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const inputStyle = {
     background: darkMode ? 'rgba(255,255,255,0.05)' : '#ffffff',
@@ -106,6 +140,21 @@ export default function TransactionFilters() {
             ))}
           </select>
         </div>
+
+        {/* Download CSV */}
+        <button
+          onClick={handleDownloadCSV}
+          className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-xl hover:opacity-80 active:scale-95 ml-auto"
+          style={{
+            background: 'linear-gradient(135deg, #10b981, #059669)',
+            color: '#fff',
+            border: 'none',
+          }}
+          title="Download as CSV"
+        >
+          <Download size={16} />
+          <span>Download CSV</span>
+        </button>
       </div>
     </motion.div>
   );

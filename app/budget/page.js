@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Lock, Edit2, Check, X, PiggyBank, TrendingDown, TrendingUp } from 'lucide-react';
+import { Lock, Edit2, Check, X, PiggyBank, TrendingDown, TrendingUp, Download } from 'lucide-react';
 import Layout from '../../components/layout/Layout';
 import useStore from '../../store/useStore';
 import { CATEGORIES } from '../../data/mockData';
@@ -79,6 +79,35 @@ export default function BudgetPage() {
     setEditing(null);
   };
 
+  const handleDownloadCSV = () => {
+    // CSV headers
+    const headers = ['Category', 'Actual Spent', 'Monthly Budget', 'Percentage'];
+
+    // Map data to CSV rows
+    const rows = catData.map(d => [
+      d.cat,
+      d.actual,
+      d.budget,
+      `${d.pct.toFixed(1)}%`
+    ]);
+
+    // Combine headers and rows
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(r => r.join(','))
+    ].join('\n');
+
+    // Create a blob and trigger download
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `budget_report_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   return (
     <Layout>
       {/* Total budget overview */}
@@ -86,13 +115,29 @@ export default function BudgetPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
-        className="rounded-2xl p-6 mb-6 card-hover-glow"
+        className="rounded-2xl p-6 mb-6 card-hover-glow relative overflow-hidden"
         style={{
           background: darkMode ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.8)',
           backdropFilter: 'blur(20px)',
           border: `1px solid ${darkMode ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)'}`,
         }}
       >
+        {/* Download button */}
+        <button
+          onClick={handleDownloadCSV}
+          className="absolute top-6 right-6 flex items-center gap-2 px-3 py-1.5 text-xs font-medium transition-all duration-200 rounded-lg hover:opacity-80 active:scale-95"
+          style={{
+            background: 'linear-gradient(135deg, #10b981, #059669)',
+            color: '#fff',
+            border: 'none',
+            zIndex: 10,
+          }}
+          title="Download Budget CSV"
+        >
+          <Download size={14} />
+          <span>Export CSV</span>
+        </button>
+
         <div className="flex flex-col sm:flex-row items-center gap-6">
           {/* Big progress ring */}
           <div className="relative flex-shrink-0">
